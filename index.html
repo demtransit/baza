@@ -43,6 +43,20 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .more{display:inline-block;margin-top:18px;color:var(--navy);font-weight:800;text-underline-offset:5px;text-decoration-thickness:2px}
 @media(hover:hover) and (pointer:fine){.b-white:hover{background:#ffeceb}.b-wa:hover{background:#0e6a40}.b-red:hover{background:var(--red-d)}.more:hover{color:var(--red)}}
 
+/* тіл батырмасы әрқашан жоғарыда */
+.tbar{position:fixed;z-index:6;top:0;left:0;right:0;pointer-events:none}
+.tbar .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:16px}
+.tbar .lang{pointer-events:auto}
+.tbar::before{content:"";position:absolute;inset:0;background:#fff;box-shadow:0 6px 20px rgba(10,44,71,.12);transform:translateY(-110%);transition:transform 220ms var(--out)}
+.tbar .wrap>*{position:relative}
+.tlogo{display:flex;align-items:center;gap:10px;font-weight:900;color:var(--navy);text-decoration:none;opacity:0;visibility:hidden;transition:opacity 180ms ease,visibility 180ms}
+.tlogo img{width:36px;height:auto;display:block}
+.tbar.on .wrap{padding-top:6px;padding-bottom:6px}
+.tbar.on::before{transform:none}
+.tbar.on{pointer-events:auto}
+.tbar.on .tlogo{opacity:1;visibility:visible}
+section{scroll-margin-top:20px}
+
 /* бірінші экран */
 .top{display:flex;justify-content:space-between;align-items:center;padding-top:16px}
 .top img{width:clamp(150px,20vw,210px);height:auto;display:block}
@@ -242,7 +256,7 @@ footer{padding:28px 18px;text-align:center;font-size:14px;color:var(--mut)}
 .dock.on{transform:none;visibility:visible}
 .dock b{font-size:20px;font-weight:900;white-space:nowrap}
 .dock .btn{flex:1;max-width:340px;min-height:50px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.belt div{animation:none}.bar i,.dock,.msg{transition:none}.chat.off .msg{transform:none}.btn:active,.opt:active,.lang button:active,.tab:active,.say-btn:active,.shot:active,.arrow:active{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tbar::before,.tlogo{transition:none}.belt div{animation:none}.bar i,.dock,.msg{transition:none}.chat.off .msg{transform:none}.btn:active,.opt:active,.lang button:active,.tab:active,.say-btn:active,.shot:active,.arrow:active{transform:none}}
 </style>
 </head>
 <body>
@@ -261,13 +275,16 @@ footer{padding:28px 18px;text-align:center;font-size:14px;color:var(--mut)}
   <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
 </svg>
 
-<header class="wrap">
-  <div class="top">
-    <img src="img/logo.webp" width="560" height="392" alt="Dem Transit, KZ / RU / CN">
+<div class="tbar" id="tbar"><div class="wrap">
+    <a href="#top" class="tlogo" tabindex="-1" aria-label="Dem Transit"><img src="img/icon.png" width="180" height="150" alt=""><span>Dem Transit</span></a>
     <div class="lang" role="group" aria-label="Тіл / Язык">
       <button type="button" data-l="kk" aria-pressed="true">ҚАЗ</button>
       <button type="button" data-l="ru" aria-pressed="false">РУС</button>
     </div>
+</div></div>
+<header class="wrap" id="top">
+  <div class="top">
+    <img src="img/logo.webp" width="560" height="392" alt="Dem Transit, KZ / RU / CN">
   </div>
   <div class="hero">
     <div>
@@ -661,12 +678,18 @@ $$('[data-ru]').forEach(e => e.dataset.kk = e.innerHTML);
 $$('.lang button').forEach(b => b.addEventListener('click', () => {
   if (lang === b.dataset.l) return;
   lang = b.dataset.l;
+  /* мәтін ұзындығы өзгерсе де, оқып тұрған жер орнында қалады */
+  const at = [...document.querySelectorAll('header.wrap,main>section')].find(e => e.getBoundingClientRect().bottom > 80);
+  const box = at?.getBoundingClientRect(), part = box ? (80 - box.top) / box.height : 0;
   document.documentElement.lang = lang;
   $$('.lang button').forEach(x => x.setAttribute('aria-pressed', x === b));
   $$('[data-ru]').forEach(e => e.innerHTML = e.dataset[lang]);
   auto = !vid.paused; vid.poster = `video/poster-${lang}.jpg`; vid.src = `video/filter-${lang}.mp4`; vpLabel();
   drawAll();
+  if (at && scrollY > 0) { const n = at.getBoundingClientRect(); scrollBy({top: n.top + part * n.height - 80, behavior: 'instant'}); }
 }));
+
+new IntersectionObserver(([e]) => $('#tbar').classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('.top img'));
 
 /* төменгі төлем жолағы */
 let gone = false, payOn = false;
